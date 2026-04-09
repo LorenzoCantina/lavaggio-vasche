@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro Lavaggio Vasche — Morellino di Scansano</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@400;500&display=swap');
+:root {
+  --verde:#1a4a2e; --verde-mid:#2d6e47; --verde-light:#3d8f5f;
+  --verde-pale:#e8f3ec; --verde-mist:#f2f8f4;
+  --oro:#c8a84b; --oro-pale:#faf4e6;
+  --testo:#1a1f1c; --testo-mid:#4a5750; --testo-light:#8a9990;
+  --bordo:#d4e2da; --bianco:#fafcfb;
+  --r:10px; --ombra:0 1px 8px rgba(26,74,46,0.08);
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:'DM Sans',sans-serif; background:#eef5f1; color:var(--testo); min-height:100vh; }
+
+.shell { display:grid; grid-template-columns:220px 1fr; min-height:100vh; }
+
+.sidebar { background:var(--verde); color:white; display:flex; flex-direction:column; position:sticky; top:0; height:100vh; overflow:hidden; }
+.sidebar-top { padding:22px 16px 14px; border-bottom:1px solid rgba(255,255,255,0.1); flex-shrink:0; }
+.sidebar-logo { font-family:'Playfair Display',serif; font-size:13px; line-height:1.35; margin-bottom:4px; }
+.sidebar-sub { font-size:9px; text-transform:uppercase; letter-spacing:0.14em; opacity:0.45; }
+.sidebar-search { padding:10px; flex-shrink:0; border-bottom:1px solid rgba(255,255,255,0.08); }
+.sidebar-search input { width:100%; background:rgba(255,255,255,0.10); border:1px solid rgba(255,255,255,0.15); border-radius:7px; padding:7px 10px; font-family:'DM Sans',sans-serif; font-size:12px; color:white; outline:none; }
+.sidebar-search input::placeholder { color:rgba(255,255,255,0.38); }
+.sidebar-search input:focus { background:rgba(255,255,255,0.16); }
+.sidebar-list { flex:1; overflow-y:auto; padding:6px 8px; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,0.18) transparent; }
+.sidebar-list::-webkit-scrollbar { width:3px; }
+.sidebar-list::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.18); border-radius:2px; }
+.vasca-btn { width:100%; text-align:left; background:none; border:none; color:white; cursor:pointer; padding:6px 8px; border-radius:6px; display:flex; align-items:center; gap:6px; font-family:'DM Sans',sans-serif; font-size:12px; transition:background 0.12s; margin-bottom:1px; }
+.vasca-btn:hover { background:rgba(255,255,255,0.08); }
+.vasca-btn.active { background:rgba(255,255,255,0.16); }
+.vasca-btn-code { font-family:'DM Mono',monospace; font-size:11px; font-weight:500; min-width:32px; }
+.vasca-btn-count { margin-left:auto; font-size:10px; background:rgba(255,255,255,0.12); padding:1px 6px; border-radius:8px; font-family:'DM Mono',monospace; }
+.sidebar-footer { padding:8px 16px; border-top:1px solid rgba(255,255,255,0.08); font-size:9px; opacity:0.3; font-family:'DM Mono',monospace; flex-shrink:0; display:flex; align-items:center; gap:6px; }
+.sync-dot { width:6px; height:6px; border-radius:50%; background:#4caf7d; animation:pulse 2s infinite; flex-shrink:0; }
+.sync-dot.loading { background:var(--oro); animation:spin 1s linear infinite; border-radius:0; clip-path:none; width:7px; height:7px; border:2px solid var(--oro); border-top-color:transparent; border-radius:50%; }
+.sync-dot.error { background:#e05555; animation:none; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+@keyframes spin { to{transform:rotate(360deg)} }
+
+.main { display:flex; flex-direction:column; min-height:100vh; }
+.topbar { background:white; border-bottom:1px solid var(--bordo); padding:13px 22px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:50; }
+.topbar-code { font-family:'DM Mono',monospace; font-size:20px; font-weight:500; color:var(--verde); }
+.topbar-pills { display:flex; gap:4px; margin-top:2px; }
+.pill { font-size:10px; padding:2px 7px; border-radius:8px; font-weight:500; font-family:'DM Mono',monospace; }
+.pill.verde { background:var(--verde-pale); color:var(--verde-mid); }
+.pill.oro { background:var(--oro-pale); color:#8a6820; }
+.topbar-actions { margin-left:auto; display:flex; gap:8px; align-items:center; }
+.btn-sm { padding:7px 13px; border-radius:7px; font-family:'DM Sans',sans-serif; font-size:12px; font-weight:500; cursor:pointer; border:none; transition:all 0.15s; }
+.btn-sm.outline { background:none; border:1.5px solid var(--bordo); color:var(--testo-mid); }
+.btn-sm.outline:hover { border-color:var(--verde-light); color:var(--verde); }
+.btn-sm.verde { background:var(--verde); color:white; font-size:11px; padding:6px 11px; }
+.btn-sm.verde:hover { background:var(--verde-mid); }
+.last-sync { font-size:10px; color:var(--testo-light); font-family:'DM Mono',monospace; }
+
+.content { padding:18px 22px; flex:1; }
+.kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:18px; }
+.kpi { background:white; border-radius:var(--r); padding:13px 15px; box-shadow:var(--ombra); }
+.kpi-label { font-size:10px; text-transform:uppercase; letter-spacing:0.1em; color:var(--testo-light); font-weight:500; }
+.kpi-value { font-size:23px; font-weight:600; color:var(--verde); font-family:'DM Mono',monospace; line-height:1.1; margin-top:2px; }
+.kpi-sub { font-size:11px; color:var(--testo-light); margin-top:2px; }
+.kpi.alert .kpi-value { color:var(--oro); }
+
+.sezione-label { font-size:10px; text-transform:uppercase; letter-spacing:0.1em; color:var(--testo-light); font-weight:600; margin-bottom:9px; display:flex; align-items:center; gap:8px; }
+.sezione-label::after { content:''; flex:1; height:1px; background:var(--bordo); }
+
+.grafico-wrap { background:white; border-radius:var(--r); box-shadow:var(--ombra); padding:14px 16px; margin-bottom:18px; }
+.grafico-bars { display:flex; align-items:flex-end; gap:3px; height:64px; margin-top:8px; }
+.bar-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; height:100%; justify-content:flex-end; }
+.bar { width:100%; background:var(--verde-pale); border-radius:2px 2px 0 0; min-height:2px; transition:background 0.15s; }
+.bar:hover { background:var(--verde-light); }
+.bar.oggi { background:var(--verde); }
+.bar-label { font-size:8px; color:var(--testo-light); font-family:'DM Mono',monospace; }
+
+.tabella-wrap { background:white; border-radius:var(--r); box-shadow:var(--ombra); overflow:hidden; }
+table { width:100%; border-collapse:collapse; }
+thead tr { background:var(--verde-mist); border-bottom:1px solid var(--bordo); }
+thead th { padding:9px 11px; text-align:left; font-size:9px; text-transform:uppercase; letter-spacing:0.1em; color:var(--testo-light); font-weight:600; white-space:nowrap; }
+tbody tr { border-bottom:1px solid var(--bordo); transition:background 0.1s; cursor:pointer; }
+tbody tr:last-child { border-bottom:none; }
+tbody tr:hover { background:var(--verde-mist); }
+tbody td { padding:9px 11px; font-size:12px; vertical-align:middle; }
+.td-mono { font-family:'DM Mono',monospace; font-size:11px; color:var(--testo-mid); }
+.td-op { display:flex; align-items:center; gap:6px; }
+.avatar { width:22px; height:22px; border-radius:50%; background:var(--verde-pale); color:var(--verde-mid); font-size:8px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.badge { display:inline-block; padding:2px 6px; border-radius:5px; font-size:10px; font-weight:600; }
+.badge.verde { background:var(--verde-pale); color:var(--verde-mid); }
+.badge.oro { background:var(--oro-pale); color:#8a6820; }
+.foto-thumbs { display:flex; gap:4px; }
+.thumb { width:30px; height:30px; border-radius:5px; border:1.5px solid var(--bordo); background:var(--verde-pale); display:flex; align-items:center; justify-content:center; font-size:12px; cursor:pointer; transition:transform 0.12s; overflow:hidden; text-decoration:none; }
+.thumb:hover { transform:scale(1.1); }
+.thumb img { width:100%; height:100%; object-fit:cover; }
+.note-cell { max-width:150px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--testo-mid); font-size:11px; font-style:italic; }
+.stato-vuoto { padding:44px 20px; text-align:center; color:var(--testo-light); font-size:13px; line-height:1.7; }
+
+/* Skeleton loader */
+.skeleton { background:linear-gradient(90deg,var(--verde-mist) 25%,#dceee4 50%,var(--verde-mist) 75%); background-size:200% 100%; animation:shimmer 1.2s infinite; border-radius:4px; }
+@keyframes shimmer { 0%{background-position:200%} 100%{background-position:-200%} }
+.sk-row td { padding:10px 11px; }
+.sk-line { height:12px; border-radius:3px; }
+
+/* Modal */
+.modal-overlay { position:fixed; inset:0; background:rgba(10,20,14,0.75); z-index:200; display:none; align-items:center; justify-content:center; backdrop-filter:blur(4px); }
+.modal-overlay.open { display:flex; }
+.modal-box { background:white; border-radius:14px; overflow:hidden; max-width:540px; width:90%; box-shadow:0 20px 60px rgba(0,0,0,0.3); }
+.modal-header { padding:14px 18px; border-bottom:1px solid var(--bordo); display:flex; align-items:center; justify-content:space-between; }
+.modal-title { font-size:14px; font-weight:600; color:var(--verde); }
+.modal-meta { font-size:11px; color:var(--testo-light); }
+.modal-close { background:none; border:none; font-size:16px; cursor:pointer; color:var(--testo-light); padding:4px 8px; border-radius:6px; }
+.modal-close:hover { background:var(--verde-mist); }
+.modal-body { padding:16px; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.modal-foto-label { font-size:10px; text-transform:uppercase; letter-spacing:0.1em; color:var(--testo-light); font-weight:600; margin-bottom:5px; }
+.modal-foto-img { width:100%; aspect-ratio:4/3; border-radius:7px; border:1.5px solid var(--bordo); object-fit:cover; background:var(--verde-pale); display:flex; align-items:center; justify-content:center; font-size:28px; color:var(--verde-light); overflow:hidden; }
+.modal-footer { padding:10px 18px; border-top:1px solid var(--bordo); background:var(--verde-mist); font-size:11px; color:var(--testo-mid); }
+.modal-footer strong { color:var(--verde); }
+
+/* Banner errore sheet */
+.banner-errore { background:#fdf0f0; border-bottom:1px solid #f0b8b8; padding:10px 22px; font-size:12px; color:#8b2020; display:none; }
+.banner-errore.show { display:block; }
+
+@media (max-width:800px) {
+  .shell { grid-template-columns:1fr; }
+  .sidebar { display:none; }
+  .kpi-row { grid-template-columns:1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- *** CONFIGURA QUI *** -->
+<script>
+  // ID del Google Sheet (dalla URL: /spreadsheets/d/QUESTO_ID/edit)
+  const SHEET_ID = '1hLbi8FY_e3nkI3hs2NjN5LeSgmfegA1OLHY6Ppwa4d4';
+
+  // Intervallo di aggiornamento automatico in millisecondi (default: 60 secondi)
+  const REFRESH_MS = 60000;
+</script>
+
+<div class="banner-errore" id="banner-errore">
+  ⚠️ Impossibile caricare i dati dal foglio. Verifica che il foglio sia condiviso in lettura pubblica e che l'ID sia corretto.
+</div>
+
+<div class="shell">
+<aside class="sidebar">
+  <div class="sidebar-top">
+    <div class="sidebar-logo">Cantina Cooperativa<br>Morellino di Scansano</div>
+    <div class="sidebar-sub">Registro Lavaggio Vasche</div>
+  </div>
+  <div class="sidebar-search">
+    <input type="text" id="cerca" placeholder="Cerca vasca..." oninput="filtra(this.value)">
+  </div>
+  <div class="sidebar-list" id="lista"></div>
+  <div class="sidebar-footer">
+    <div class="sync-dot" id="sync-dot"></div>
+    <span id="footer-txt">250 vasche</span>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-code" id="tb-code">V.1</div>
+      <div class="topbar-pills">
+        <span class="pill verde" id="tb-tot">— lavaggi</span>
+        <span class="pill oro"   id="tb-last">—</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="last-sync" id="last-sync">—</span>
+      <button class="btn-sm verde" onclick="caricaDati(true)">↻ Aggiorna</button>
+      <button class="btn-sm outline" onclick="window.print()">⬇ PDF</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-label">Lavaggi totali</div><div class="kpi-value" id="kpi-tot">—</div><div class="kpi-sub">questa vasca</div></div>
+      <div class="kpi"><div class="kpi-label">Ultimo lavaggio</div><div class="kpi-value" id="kpi-last" style="font-size:15px">—</div><div class="kpi-sub" id="kpi-last-op">—</div></div>
+      <div class="kpi alert"><div class="kpi-label">Giorni dall'ultimo</div><div class="kpi-value" id="kpi-gg">—</div><div class="kpi-sub">giorni fa</div></div>
+      <div class="kpi"><div class="kpi-label">Conformità evidenze</div><div class="kpi-value" id="kpi-conf">—</div><div class="kpi-sub">foto complete</div></div>
+    </div>
+
+    <div class="sezione-label">Frequenza lavaggi — ultimi 30 giorni</div>
+    <div class="grafico-wrap"><div class="grafico-bars" id="bars"></div></div>
+
+    <div class="sezione-label">Registro lavaggi</div>
+    <div class="tabella-wrap">
+      <table>
+        <thead><tr>
+          <th>#</th><th>Data e ora</th><th>Operatore</th>
+          <th>Tipo lavaggio</th><th>Evidenze</th><th>Note</th><th>Stato</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+</div>
+
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div><div class="modal-title" id="m-title">—</div><div class="modal-meta" id="m-meta">—</div></div>
+      <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <div class="modal-foto-label">Cartina 1 — Lavaggio</div>
+        <div class="modal-foto-img" id="m-img1">🧪</div>
+      </div>
+      <div>
+        <div class="modal-foto-label">Cartina 2 — Risciacquo</div>
+        <div class="modal-foto-img" id="m-img2">🧪</div>
+      </div>
+    </div>
+    <div class="modal-footer" id="m-footer">—</div>
+  </div>
+</div>
+
+<script>
+const INI = {
+  'Moscatelli M.':'MM','Macchi M.':'MM','Nurchi M.':'NM','Guidi M.':'GM',
+  'Fiorini A.':'FA','Magini S.':'MS','Condé S.':'CS','Gobbi S.':'GS'
+};
+const BADGE_TIPO = {
+  'Acqua fredda':'verde','Acqua calda':'verde',
+  'Soda caustica':'oro','Acido peracetico':'oro','Ciclo completo CIP':'verde'
+};
+
+// Database locale costruito dal foglio
+let DB = {};         // { 'V.1': [{...}, ...], 'V.2': [...], ... }
+let corrente = 'V.1';
+let righeModal = {}; // { idRiga: {url1, url2, ...} }
+
+// ─── Build sidebar fissa (250 vasche) ───────────────────────
+function buildSidebar() {
+  const lista = document.getElementById('lista');
+  const frag  = document.createDocumentFragment();
+  for (let i = 1; i <= 250; i++) {
+    const code = 'V.'+i;
+    const btn  = document.createElement('button');
+    btn.className      = 'vasca-btn'+(code===corrente?' active':'');
+    btn.dataset.code   = code;
+    btn.innerHTML      = `<span class="vasca-btn-code">${code}</span><span class="vasca-btn-count" id="cnt-${code}">0</span>`;
+    btn.onclick        = () => seleziona(code);
+    frag.appendChild(btn);
+  }
+  lista.appendChild(frag);
+}
+
+function filtra(q) {
+  let n = 0;
+  document.querySelectorAll('.vasca-btn').forEach(b => {
+    const show = b.dataset.code.toLowerCase().includes(q.toLowerCase());
+    b.style.display = show ? '' : 'none';
+    if (show) n++;
+  });
+  document.getElementById('footer-txt').textContent = n+(q?' trovate':' vasche');
+}
+
+// ─── Caricamento dati dal Google Sheet ──────────────────────
+async function caricaDati(manuale = false) {
+  setSyncState('loading');
+  try {
+    // Legge il foglio come CSV pubblico (riga 2 in poi, salta intestazioni)
+    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&range=A2:I`;
+    const resp = await fetch(url + '&_=' + Date.now()); // cache-bust
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const testo = await resp.text();
+
+    // Parsing CSV robusto
+    const righe = parseCSV(testo);
+    DB = {};
+    righeModal = {};
+
+    righe.forEach((r, idx) => {
+      if (r.length < 2 || !r[1]) return; // salta righe vuote
+      const vasca = r[1].trim();
+      if (!DB[vasca]) DB[vasca] = [];
+
+      const entry = {
+        n:         0, // assegnato dopo
+        dataOra:   r[0] || '',
+        operatore: r[2] || '',
+        tipo:      r[3] || '',
+        note:      r[4] || '—',
+        url1:      r[5] || '',
+        url2:      r[6] || '',
+        idRiga:    r[7] || ('row_'+idx),
+        stato:     r[8] || 'Conforme',
+        tsRaw:     parseDataIT(r[0])
+      };
+      DB[vasca].push(entry);
+      righeModal[entry.idRiga] = entry;
+    });
+
+    // Numera registrazioni per vasca (ordine cronologico)
+    Object.keys(DB).forEach(v => {
+      DB[v].sort((a,b) => a.tsRaw - b.tsRaw);
+      DB[v].forEach((r,i) => r.n = i+1);
+    });
+
+    // Aggiorna contatori sidebar
+    for (let i = 1; i <= 250; i++) {
+      const code = 'V.'+i;
+      const el = document.getElementById('cnt-'+code);
+      if (el) el.textContent = (DB[code]||[]).length;
+    }
+
+    const ora = new Date();
+    document.getElementById('last-sync').textContent =
+      'Aggiorn. ' + ora.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+
+    document.getElementById('banner-errore').classList.remove('show');
+    setSyncState('ok');
+    render(corrente);
+
+  } catch(err) {
+    console.error(err);
+    setSyncState('error');
+    document.getElementById('banner-errore').classList.add('show');
+    if (manuale) alert('Errore nel caricamento dati: ' + err.message);
+  }
+}
+
+function setSyncState(stato) {
+  const dot = document.getElementById('sync-dot');
+  const txt = document.getElementById('footer-txt');
+  dot.className = 'sync-dot' + (stato === 'loading' ? ' loading' : stato === 'error' ? ' error' : '');
+  if (stato === 'loading') txt.textContent = 'Aggiornamento...';
+  else if (stato === 'error') txt.textContent = 'Errore connessione';
+  else txt.textContent = Object.keys(DB).length > 0
+    ? Object.values(DB).reduce((s,a)=>s+a.length,0) + ' registrazioni'
+    : '250 vasche';
+}
+
+// ─── Parsing CSV minimale (gestisce virgolette) ──────────────
+function parseCSV(txt) {
+  return txt.trim().split('\n').map(line => {
+    const cols = [];
+    let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"') { inQ = !inQ; }
+      else if (c === ',' && !inQ) { cols.push(cur.trim()); cur = ''; }
+      else cur += c;
+    }
+    cols.push(cur.trim());
+    return cols;
+  });
+}
+
+function parseDataIT(s) {
+  if (!s) return new Date(0);
+  // formato dd/MM/yyyy HH:mm
+  const m = s.match(/(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/);
+  if (m) return new Date(+m[3], +m[2]-1, +m[1], +m[4], +m[5]);
+  return new Date(s);
+}
+
+// ─── Navigazione vasche ──────────────────────────────────────
+function seleziona(code) {
+  corrente = code;
+  document.querySelectorAll('.vasca-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.code === code)
+  );
+  const btn = document.querySelector('.vasca-btn.active');
+  if (btn) btn.scrollIntoView({block:'nearest'});
+  render(code);
+}
+
+// ─── Render vasca ────────────────────────────────────────────
+function render(code) {
+  const regs = DB[code] || [];
+  const oggi = new Date();
+
+  document.getElementById('tb-code').textContent = code;
+  document.getElementById('kpi-tot').textContent = regs.length || '0';
+
+  if (!regs.length) {
+    document.getElementById('tb-tot').textContent  = '0 lavaggi';
+    document.getElementById('tb-last').textContent = 'Nessun lavaggio';
+    document.getElementById('kpi-last').textContent    = '—';
+    document.getElementById('kpi-last-op').textContent = '—';
+    document.getElementById('kpi-gg').textContent      = '—';
+    document.getElementById('kpi-conf').textContent    = '—';
+  } else {
+    const ul  = regs[regs.length-1];
+    const gg  = Math.max(0, Math.round((oggi - ul.tsRaw) / 86400000));
+    const conf = regs.filter(r => r.url1 && r.url2).length;
+    const pct  = Math.round(conf/regs.length*100);
+    document.getElementById('tb-tot').textContent      = regs.length+' lavaggi';
+    document.getElementById('tb-last').textContent     = 'Ultimo: '+ul.dataOra.slice(0,10);
+    document.getElementById('kpi-last').textContent    = ul.dataOra.slice(0,5);
+    document.getElementById('kpi-last-op').textContent = ul.operatore;
+    document.getElementById('kpi-gg').textContent      = gg;
+    document.getElementById('kpi-conf').textContent    = pct+'%';
+  }
+
+  // Grafico ultimi 30gg
+  const bv = Array(30).fill(0);
+  regs.forEach(r => {
+    const diff = Math.round((oggi - r.tsRaw) / 86400000);
+    if (diff >= 0 && diff < 30) bv[29-diff]++;
+  });
+  const mx = Math.max(...bv, 1);
+  const labels = [];
+  for (let i=29;i>=0;i--) { const d=new Date(oggi); d.setDate(oggi.getDate()-i); labels.push(d.getDate()); }
+  document.getElementById('bars').innerHTML = bv.map((v,i) =>
+    `<div class="bar-col"><div class="bar${i===29?' oggi':''}" style="height:${Math.max(v/mx*58,v>0?4:1)}px"></div><div class="bar-label">${i%5===0?labels[i]:''}</div></div>`
+  ).join('');
+
+  // Tabella
+  if (!regs.length) {
+    document.getElementById('tbody').innerHTML =
+      `<tr><td colspan="7"><div class="stato-vuoto">🛢️<br>Nessun lavaggio registrato per questa vasca.</div></td></tr>`;
+    return;
+  }
+
+  document.getElementById('tbody').innerHTML = [...regs].reverse().map(r => {
+    const thumb1 = r.url1
+      ? `<a class="thumb" href="${r.url1}" target="_blank" onclick="event.stopPropagation()">📷</a>`
+      : `<div class="thumb" style="opacity:0.3">🧪</div>`;
+    const thumb2 = r.url2
+      ? `<a class="thumb" href="${r.url2}" target="_blank" onclick="event.stopPropagation()">📷</a>`
+      : `<div class="thumb" style="opacity:0.3">🧪</div>`;
+    return `
+    <tr onclick="apriModal('${r.idRiga}')">
+      <td class="td-mono">${String(r.n).padStart(3,'0')}</td>
+      <td><div style="font-weight:500">${r.dataOra.slice(0,10)}</div><div class="td-mono">${r.dataOra.slice(11,16)||''}</div></td>
+      <td><div class="td-op"><div class="avatar">${INI[r.operatore]||'??'}</div>${r.operatore||'—'}</div></td>
+      <td><span class="badge ${BADGE_TIPO[r.tipo]||'verde'}">${r.tipo||'—'}</span></td>
+      <td><div class="foto-thumbs">${thumb1}${thumb2}</div></td>
+      <td><div class="note-cell">${r.note||'—'}</div></td>
+      <td><span class="badge verde">✓ ${r.stato||'Conforme'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function apriModal(idRiga) {
+  const r = righeModal[idRiga];
+  if (!r) return;
+  document.getElementById('m-title').textContent = corrente+' · Lavaggio n° '+String(r.n).padStart(3,'0');
+  document.getElementById('m-meta').textContent  = r.dataOra+' — '+r.operatore;
+  document.getElementById('m-footer').innerHTML  = 'Tipo: <strong>'+r.tipo+'</strong>'+(r.note&&r.note!=='—'?' &nbsp;·&nbsp; '+r.note:'');
+
+  // Foto 1
+  const c1 = document.getElementById('m-img1');
+  if (r.url1) { c1.innerHTML = `<a href="${r.url1}" target="_blank" style="display:block;width:100%;height:100%"><img src="${r.url1}" onerror="this.parentElement.parentElement.textContent='🧪'" style="width:100%;height:100%;object-fit:cover"></a>`; }
+  else { c1.textContent = '🧪'; }
+
+  // Foto 2
+  const c2 = document.getElementById('m-img2');
+  if (r.url2) { c2.innerHTML = `<a href="${r.url2}" target="_blank" style="display:block;width:100%;height:100%"><img src="${r.url2}" onerror="this.parentElement.parentElement.textContent='🧪'" style="width:100%;height:100%;object-fit:cover"></a>`; }
+  else { c2.textContent = '🧪'; }
+
+  document.getElementById('modal').classList.add('open');
+}
+
+// ─── Avvio ───────────────────────────────────────────────────
+buildSidebar();
+caricaDati();
+setInterval(() => caricaDati(), REFRESH_MS);
+</script>
+</body>
+</html>

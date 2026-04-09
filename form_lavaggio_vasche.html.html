@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Registro Lavaggio Vasche</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap');
+  :root {
+    --verde:#1a4a2e; --verde-mid:#2d6e47; --verde-light:#3d8f5f;
+    --verde-pale:#e8f3ec; --verde-mist:#f2f8f4;
+    --oro:#c8a84b; --testo:#1a1f1c; --testo-mid:#4a5750;
+    --testo-light:#8a9990; --bordo:#d4e2da; --bianco:#fafcfb;
+    --blu-ok:#1a6b4a; --r:12px; --ombra:0 2px 12px rgba(26,74,46,0.10);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body { font-family:'DM Sans',sans-serif; background:var(--verde-mist); color:var(--testo); min-height:100vh; padding-bottom:40px; }
+
+  .header { background:var(--verde); color:white; position:sticky; top:0; z-index:100; }
+  .header-inner { display:flex; align-items:center; gap:12px; padding:14px 20px; }
+  .header-logo { width:36px; height:36px; background:rgba(255,255,255,0.12); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+  .header-text h1 { font-size:15px; font-weight:600; letter-spacing:0.01em; line-height:1.2; }
+  .header-text p { font-size:11px; opacity:0.65; font-weight:300; letter-spacing:0.03em; text-transform:uppercase; }
+
+  .vasca-banner { background:linear-gradient(135deg,var(--verde-mid),var(--verde-light)); color:white; padding:20px 20px 24px; position:relative; overflow:hidden; }
+  .vasca-banner::before { content:''; position:absolute; right:-20px; top:-20px; width:120px; height:120px; background:rgba(255,255,255,0.06); border-radius:50%; }
+  .vasca-label { font-size:10px; text-transform:uppercase; letter-spacing:0.12em; opacity:0.7; font-weight:500; margin-bottom:4px; }
+  .vasca-nome { font-size:32px; font-weight:600; letter-spacing:-0.01em; line-height:1; margin-bottom:6px; }
+  .vasca-meta { margin-top:14px; display:flex; gap:16px; }
+  .vasca-meta-item { display:flex; flex-direction:column; gap:2px; }
+  .vasca-meta-item span:first-child { font-size:9px; text-transform:uppercase; letter-spacing:0.1em; opacity:0.6; }
+  .vasca-meta-item span:last-child { font-size:13px; font-weight:500; font-family:'DM Mono',monospace; }
+
+  .content { padding:0 16px; margin-top:16px; display:flex; flex-direction:column; gap:12px; }
+  .card { background:white; border-radius:var(--r); box-shadow:var(--ombra); overflow:hidden; }
+  .card-header { padding:14px 16px 12px; border-bottom:1px solid var(--bordo); display:flex; align-items:center; gap:10px; }
+  .card-icon { width:30px; height:30px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; }
+  .card-icon.verde { background:var(--verde-pale); }
+  .card-icon.oro { background:#faf4e6; }
+  .card-title { font-size:14px; font-weight:600; color:var(--testo); line-height:1.2; }
+  .card-subtitle { font-size:11px; color:var(--testo-light); font-weight:400; }
+  .card-step { margin-left:auto; width:22px; height:22px; background:var(--verde); color:white; border-radius:50%; font-size:11px; font-weight:600; display:flex; align-items:center; justify-content:center; font-family:'DM Mono',monospace; flex-shrink:0; }
+  .card-body { padding:16px; }
+
+  .foto-slot { position:relative; width:100%; border-radius:10px; overflow:hidden; border:2px dashed var(--bordo); background:var(--verde-mist); transition:all 0.2s; cursor:pointer; }
+  .foto-slot.has-photo { border:2px solid var(--verde-light); background:#fff; }
+  .foto-slot input[type="file"] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; z-index:10; }
+  .foto-placeholder { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:28px 20px; gap:8px; pointer-events:none; }
+  .foto-placeholder .icon-cam { width:44px; height:44px; background:var(--verde-pale); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:20px; margin-bottom:4px; transition:transform 0.2s; }
+  .foto-slot:active .icon-cam { transform:scale(0.92); }
+  .foto-placeholder p { font-size:13px; font-weight:500; color:var(--verde-mid); text-align:center; }
+  .foto-placeholder small { font-size:11px; color:var(--testo-light); text-align:center; }
+  .foto-preview { width:100%; display:none; flex-direction:column; }
+  .foto-preview img { width:100%; max-height:220px; object-fit:cover; display:block; }
+  .foto-preview-bar { padding:10px 14px; display:flex; align-items:center; justify-content:space-between; background:var(--verde-pale); }
+  .foto-preview-ok { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--blu-ok); }
+  .foto-preview-ok::before { content:''; width:16px; height:16px; background:var(--blu-ok); border-radius:50%; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8l3.5 3.5L13 5' stroke='white' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-size:cover; flex-shrink:0; }
+  .foto-ripeti { font-size:11px; color:var(--testo-light); text-decoration:underline; cursor:pointer; background:none; border:none; font-family:inherit; padding:0; }
+  .foto-slot.has-photo .foto-placeholder { display:none; }
+  .foto-slot.has-photo .foto-preview { display:flex; }
+
+  .campo { display:flex; flex-direction:column; gap:5px; }
+  .campo label { font-size:11px; font-weight:600; color:var(--testo-mid); text-transform:uppercase; letter-spacing:0.06em; }
+  .campo select, .campo textarea { border:1.5px solid var(--bordo); border-radius:8px; padding:10px 12px; font-family:'DM Sans',sans-serif; font-size:14px; color:var(--testo); background:var(--bianco); outline:none; transition:border-color 0.2s; appearance:none; -webkit-appearance:none; }
+  .campo select:focus, .campo textarea:focus { border-color:var(--verde-light); }
+  .campo textarea { min-height:80px; resize:none; }
+  .campo textarea::placeholder { color:var(--testo-light); }
+
+  .timestamp-row { display:flex; align-items:center; gap:8px; padding:10px 14px; background:var(--verde-mist); border-radius:8px; margin-top:8px; }
+  .timestamp-dot { width:8px; height:8px; background:var(--verde-light); border-radius:50%; animation:pulse 2s infinite; flex-shrink:0; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+  .timestamp-text { font-size:11px; color:var(--testo-mid); flex:1; }
+  .timestamp-value { font-size:12px; font-weight:500; color:var(--verde); font-family:'DM Mono',monospace; }
+
+  .btn-invio { width:100%; padding:18px; background:var(--verde); color:white; border:none; border-radius:var(--r); font-family:'DM Sans',sans-serif; font-size:16px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; transition:all 0.2s; }
+  .btn-invio:active { transform:scale(0.98); }
+  .btn-invio.disabled { background:var(--testo-light); cursor:not-allowed; }
+  .btn-invio.loading { background:var(--verde-mid); cursor:wait; }
+  .btn-avviso { font-size:12px; color:var(--testo-light); text-align:center; line-height:1.5; }
+
+  /* Spinner */
+  .spinner { width:18px; height:18px; border:2px solid rgba(255,255,255,0.3); border-top-color:white; border-radius:50%; animation:spin 0.7s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* Errore */
+  .errore-box { background:#fdf0f0; border:1.5px solid #f0b8b8; border-radius:10px; padding:14px 16px; font-size:13px; color:#8b2020; line-height:1.5; display:none; }
+  .errore-box.show { display:block; }
+
+  /* Successo */
+  .schermata-successo { display:none; flex-direction:column; align-items:center; padding:40px 24px; text-align:center; gap:12px; }
+  .successo-cerchio { width:72px; height:72px; background:var(--verde-pale); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:32px; margin-bottom:8px; }
+  .successo-titolo { font-size:20px; font-weight:600; color:var(--verde); }
+  .successo-testo { font-size:14px; color:var(--testo-mid); line-height:1.6; max-width:280px; }
+  .successo-dettagli { background:var(--verde-mist); border-radius:10px; padding:14px 18px; width:100%; text-align:left; margin-top:8px; }
+  .successo-dettagli h4 { font-size:11px; text-transform:uppercase; letter-spacing:0.1em; color:var(--testo-light); margin-bottom:10px; }
+  .dettaglio-row { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid var(--bordo); font-size:13px; }
+  .dettaglio-row:last-child { border-bottom:none; }
+  .dettaglio-row span:first-child { color:var(--testo-mid); }
+  .dettaglio-row span:last-child { font-weight:500; color:var(--testo); font-family:'DM Mono',monospace; font-size:12px; }
+  .btn-nuovo { margin-top:8px; padding:14px 28px; background:var(--verde-pale); color:var(--verde); border:none; border-radius:var(--r); font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; }
+</style>
+</head>
+<body>
+
+<!-- *** CONFIGURA QUI *** -->
+<script>
+  // Incolla qui l'URL della Web App Apps Script dopo averla distribuita
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzTv-bODTRNfq6KeWkcxrfjOxRANN6jfPXm0Sm6qEHCCnctcaOu2jEbXumWeeV65fIO/exec';
+</script>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="header-logo">🍷</div>
+    <div class="header-text">
+      <h1>Lavaggio Vasche</h1>
+      <p>Morellino di Scansano</p>
+    </div>
+  </div>
+</div>
+
+<div class="vasca-banner">
+  <div class="vasca-label">Vasca</div>
+  <div class="vasca-nome" id="vasca-display">—</div>
+  <div class="vasca-meta">
+    <div class="vasca-meta-item"><span>Data</span><span id="data-display">—</span></div>
+    <div class="vasca-meta-item"><span>Ora</span><span id="ora-display">—</span></div>
+  </div>
+</div>
+
+<div class="content" id="form-content">
+
+  <!-- VASCA BLOCCATA -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon verde">🛢️</div>
+      <div>
+        <div class="card-title">Vasca</div>
+        <div class="card-subtitle">Acquisita dal QR code — non modificabile</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--verde-pale);border-radius:8px;border:1.5px solid var(--bordo)">
+        <span style="font-size:20px">🛢️</span>
+        <div id="vasca-card" style="font-family:'DM Mono',monospace;font-size:22px;font-weight:600;color:var(--verde);line-height:1">—</div>
+        <div style="margin-left:auto;font-size:10px;color:var(--verde-light);font-weight:600;text-transform:uppercase;letter-spacing:0.06em">🔒 Bloccato</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARTINA 1 — LAVAGGIO -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon oro">🧪</div>
+      <div>
+        <div class="card-title">Cartina a tornasole — Lavaggio</div>
+        <div class="card-subtitle">Evidenza del lavaggio</div>
+      </div>
+      <div class="card-step">1</div>
+    </div>
+    <div class="card-body">
+      <div class="foto-slot" id="slot1" onclick="scattaFoto('input1')">
+        <input type="file" id="input1" accept="image/*" capture="environment" onchange="mostraFoto(this,'slot1','prev1','img1')" onclick="event.stopPropagation()">
+        <div class="foto-placeholder">
+          <div class="icon-cam">📷</div>
+          <p>Scatta foto cartina 1</p>
+          <small>La fotocamera si apre direttamente.<br>Non è possibile caricare dalla galleria.</small>
+        </div>
+        <div class="foto-preview" id="prev1">
+          <img id="img1" src="" alt="Cartina lavaggio">
+          <div class="foto-preview-bar">
+            <span class="foto-preview-ok">Foto acquisita</span>
+            <button class="foto-ripeti" onclick="riscatta('input1','slot1',event)">Ripeti</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARTINA 2 — RISCIACQUO -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon oro">🧪</div>
+      <div>
+        <div class="card-title">Cartina a tornasole — Risciacquo</div>
+        <div class="card-subtitle">Evidenza del risciacquo</div>
+      </div>
+      <div class="card-step">2</div>
+    </div>
+    <div class="card-body">
+      <div class="foto-slot" id="slot2" onclick="scattaFoto('input2')">
+        <input type="file" id="input2" accept="image/*" capture="environment" onchange="mostraFoto(this,'slot2','prev2','img2')" onclick="event.stopPropagation()">
+        <div class="foto-placeholder">
+          <div class="icon-cam">📷</div>
+          <p>Scatta foto cartina 2</p>
+          <small>La fotocamera si apre direttamente.<br>Non è possibile caricare dalla galleria.</small>
+        </div>
+        <div class="foto-preview" id="prev2">
+          <img id="img2" src="" alt="Cartina risciacquo">
+          <div class="foto-preview-bar">
+            <span class="foto-preview-ok">Foto acquisita</span>
+            <button class="foto-ripeti" onclick="riscatta('input2','slot2',event)">Ripeti</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPERATORE E NOTE -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon verde">👤</div>
+      <div><div class="card-title">Operatore e note</div></div>
+    </div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+      <div class="campo">
+        <label>Operatore</label>
+        <select id="sel-operatore">
+          <option value="">— Seleziona —</option>
+          <option>Moscatelli M.</option>
+          <option>Macchi M.</option>
+          <option>Nurchi M.</option>
+          <option>Guidi M.</option>
+          <option>Fiorini A.</option>
+          <option>Magini S.</option>
+          <option>Condé S.</option>
+          <option>Gobbi S.</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label>Tipo lavaggio</label>
+        <select id="sel-tipo">
+          <option>Acqua fredda</option>
+          <option>Acqua calda</option>
+          <option>Soda caustica</option>
+          <option>Acido peracetico</option>
+          <option>Ciclo completo CIP</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label>Note (facoltativo)</label>
+        <textarea id="note" placeholder="Es: presenza di residui, anomalie rilevate, secondo passaggio..."></textarea>
+      </div>
+      <div class="timestamp-row">
+        <div class="timestamp-dot"></div>
+        <div class="timestamp-text">Data e ora registrate automaticamente</div>
+        <div class="timestamp-value" id="ts-live">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="errore-box" id="errore-box">
+    ⚠️ Invio non riuscito. Controlla la connessione e riprova.<br>
+    <small id="errore-dettaglio"></small>
+  </div>
+
+  <button class="btn-invio disabled" id="btn-invio" onclick="inviaForm()">
+    <span id="btn-icon">🔒</span>
+    <span id="btn-testo">Completa entrambe le foto</span>
+  </button>
+  <p class="btn-avviso">Il registro verrà aggiornato automaticamente nella scheda della vasca.</p>
+
+</div>
+
+<!-- SCHERMATA SUCCESSO -->
+<div class="card content" id="successo" style="display:none">
+  <div class="schermata-successo" style="display:flex">
+    <div class="successo-cerchio">✅</div>
+    <div class="successo-titolo">Lavaggio registrato</div>
+    <div class="successo-testo">Le evidenze fotografiche sono state salvate e il registro è stato aggiornato.</div>
+    <div class="successo-dettagli">
+      <h4>Riepilogo registrazione</h4>
+      <div class="dettaglio-row"><span>Vasca</span><span id="ok-vasca">—</span></div>
+      <div class="dettaglio-row"><span>Operatore</span><span id="ok-operatore">—</span></div>
+      <div class="dettaglio-row"><span>Tipo lavaggio</span><span id="ok-tipo">—</span></div>
+      <div class="dettaglio-row"><span>Data e ora</span><span id="ok-datetime">—</span></div>
+      <div class="dettaglio-row"><span>Cartina lavaggio</span><span>✓ Acquisita</span></div>
+      <div class="dettaglio-row"><span>Cartina risciacquo</span><span>✓ Acquisita</span></div>
+    </div>
+    <button class="btn-nuovo" onclick="nuovaRegistrazione()">Nuova registrazione</button>
+  </div>
+</div>
+
+<script>
+  // Legge vasca dall'URL (?vasca=V.14)
+  const params   = new URLSearchParams(window.location.search);
+  const VASCA    = params.get('vasca') || 'V.1';
+  document.getElementById('vasca-display').textContent = VASCA;
+  document.getElementById('vasca-card').textContent    = VASCA;
+
+  let foto1B64 = null, foto2B64 = null;
+  let invioInCorso = false;
+
+  function aggiornaTS() {
+    const ora = new Date();
+    const d = ora.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric'});
+    const t = ora.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+    document.getElementById('data-display').textContent = d;
+    document.getElementById('ora-display').textContent  = t;
+    document.getElementById('ts-live').textContent      = d + ' ' + t;
+  }
+  aggiornaTS();
+  setInterval(aggiornaTS, 30000);
+
+  function scattaFoto(id) { document.getElementById(id).click(); }
+
+  function mostraFoto(input, slotId, prevId, imgId) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById(imgId).src = e.target.result;
+      document.getElementById(slotId).classList.add('has-photo');
+      if (slotId === 'slot1') foto1B64 = e.target.result;
+      if (slotId === 'slot2') foto2B64 = e.target.result;
+      verificaBtn();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function riscatta(inputId, slotId, event) {
+    event.stopPropagation();
+    document.getElementById(slotId).classList.remove('has-photo');
+    document.getElementById(inputId).value = '';
+    if (slotId === 'slot1') foto1B64 = null;
+    if (slotId === 'slot2') foto2B64 = null;
+    verificaBtn();
+    setTimeout(() => document.getElementById(inputId).click(), 100);
+  }
+
+  function verificaBtn() {
+    const btn   = document.getElementById('btn-invio');
+    const icon  = document.getElementById('btn-icon');
+    const testo = document.getElementById('btn-testo');
+    if (foto1B64 && foto2B64) {
+      btn.classList.remove('disabled');
+      icon.textContent  = '✓';
+      testo.textContent = 'Registra lavaggio';
+    } else if (foto1B64) {
+      btn.classList.add('disabled');
+      icon.textContent  = '🔒';
+      testo.textContent = 'Manca foto cartina risciacquo';
+    } else {
+      btn.classList.add('disabled');
+      icon.textContent  = '🔒';
+      testo.textContent = 'Completa entrambe le foto';
+    }
+  }
+
+  async function inviaForm() {
+    if (!foto1B64 || !foto2B64 || invioInCorso) return;
+    invioInCorso = true;
+
+    const btn = document.getElementById('btn-invio');
+    btn.classList.add('loading');
+    btn.innerHTML = '<div class="spinner"></div><span>Invio in corso...</span>';
+    document.getElementById('errore-box').classList.remove('show');
+
+    const ora = new Date();
+    const payload = {
+      vasca:     VASCA,
+      operatore: document.getElementById('sel-operatore').value,
+      tipo:      document.getElementById('sel-tipo').value,
+      note:      document.getElementById('note').value,
+      timestamp: ora.toISOString(),
+      foto1:     foto1B64,
+      foto2:     foto2B64
+    };
+
+    try {
+      const resp = await fetch(APPS_SCRIPT_URL, {
+        method:  'POST',
+        body:    JSON.stringify(payload)
+      });
+      const json = await resp.json();
+      if (json.ok) {
+        // Successo
+        const d = ora.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric'});
+        const t = ora.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+        document.getElementById('ok-vasca').textContent     = VASCA;
+        document.getElementById('ok-operatore').textContent = payload.operatore || '—';
+        document.getElementById('ok-tipo').textContent      = payload.tipo;
+        document.getElementById('ok-datetime').textContent  = d + ' ' + t;
+        document.getElementById('form-content').style.display = 'none';
+        document.getElementById('successo').style.display    = 'block';
+        window.scrollTo({top:0, behavior:'smooth'});
+      } else {
+        throw new Error(json.error || 'Risposta non valida');
+      }
+    } catch (err) {
+      document.getElementById('errore-dettaglio').textContent = err.message;
+      document.getElementById('errore-box').classList.add('show');
+      btn.classList.remove('loading');
+      btn.classList.remove('disabled');
+      btn.innerHTML = '<span>⚠️</span><span>Riprova</span>';
+    }
+    invioInCorso = false;
+  }
+
+  function nuovaRegistrazione() {
+    foto1B64 = null; foto2B64 = null; invioInCorso = false;
+    ['slot1','slot2'].forEach(s => document.getElementById(s).classList.remove('has-photo'));
+    ['input1','input2'].forEach(i => document.getElementById(i).value = '');
+    document.getElementById('sel-operatore').value = '';
+    document.getElementById('note').value = '';
+    document.getElementById('errore-box').classList.remove('show');
+    document.getElementById('successo').style.display     = 'none';
+    document.getElementById('form-content').style.display = 'flex';
+    verificaBtn();
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+</script>
+</body>
+</html>
